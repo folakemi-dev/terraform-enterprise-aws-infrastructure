@@ -1,47 +1,67 @@
-# Common Troubleshooting
+# Troubleshooting
 
-## Terraform Init Fails
+## Terraform Init
 
-Verify:
+If `terraform init` fails, check:
 
-* AWS Credentials
-* S3 Backend
-* DynamoDB Table
-* AWS Region
+- `backend.hcl` exists.
+- The S3 bucket exists.
+- The DynamoDB lock table exists.
+- The backend region is correct.
+- Your AWS credentials can access the backend resources.
 
-## Terraform Validation Errors
+To reconfigure the backend:
+
+```bash
+terraform init -backend-config=backend.hcl -reconfigure
+```
+
+## Terraform Validate
 
 Run:
 
 ```bash
 terraform fmt -recursive
-
 terraform validate
 ```
 
-## Terraform Plan Issues
+Check that required values exist in `terraform.tfvars`.
 
-Verify:
+## Terraform Plan
 
-* Variables
-* Module References
-* Resource Dependencies
+Common issues:
 
-## SSH Connection Issues
+- The AMI does not exist in the selected region.
+- The EC2 key pair name is wrong.
+- `allowed_ssh_cidr` is not valid CIDR notation.
+- The AWS user does not have permission to create VPC, EC2, NAT Gateway, or security group resources.
+
+## SSH To Bastion
 
 Check:
 
-* Key Pair
-* Security Groups
-* Public IP
-* Bastion Host Status
+- The bastion instance is running.
+- The bastion has a public IP.
+- Your current public IP matches `allowed_ssh_cidr`.
+- You are using the private key for the EC2 key pair.
 
-## Terraform Destroy Issues
+Example:
 
-Verify:
+```bash
+ssh -i path/to/key.pem ec2-user@BASTION_PUBLIC_IP
+```
 
-* NAT Gateway
-* Elastic IP
-* Network Interfaces
-* Route Tables
-* Remaining Dependencies
+## Private Instance Validation
+
+From the bastion host:
+
+```bash
+curl http://PRIVATE_APP_IP
+```
+
+If this fails, check:
+
+- The private instance is running.
+- Nginx installed successfully from user data.
+- The private security group allows HTTP from the bastion security group.
+- The private subnet has outbound access through the NAT Gateway.

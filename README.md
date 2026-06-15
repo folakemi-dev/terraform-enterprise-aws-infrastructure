@@ -1,75 +1,167 @@
 # Enterprise AWS Infrastructure with Terraform
 
-## Overview
+Terraform configuration for a small AWS environment with remote state, a custom VPC, public and private subnets, a bastion host, and a private EC2 instance running Nginx.
 
-This project demonstrates the provisioning of production-style AWS infrastructure using Terraform and Infrastructure as Code (IaC).
-
-The infrastructure includes a custom VPC, public and private subnets, Internet Gateway, NAT Gateway, route tables, security groups, bastion host, private application server, remote Terraform state, and state locking.
-
-## Technologies
-
-* Terraform
-* AWS
-* Amazon EC2
-* Amazon VPC
-* S3
-* DynamoDB
-* Nginx
-* AWS CLI
-
-## Key Features
-
-* Infrastructure as Code
-* Modular Terraform Design
-* Remote State Management
-* State Locking
-* Public & Private Networking
-* Bastion Host Architecture
-* Automated EC2 Provisioning
-* Nginx Bootstrap with User Data
-* Infrastructure Validation
-* Automated Cleanup
+The setup uses S3 for Terraform state and DynamoDB for state locking. The application instance is kept in a private subnet and is accessed through the bastion host.
 
 ## Architecture
 
 ```text
-Terraform
-    │
-    ▼
-AWS
-    │
-    ▼
-VPC
-├── Public Subnet
-│      └── Bastion Host
-│
-└── Private Subnet
-       └── Application Server
-              │
-              ▼
-           NAT Gateway
-              │
-              ▼
-        Internet Gateway
+Internet
+  |
+  v
+Internet Gateway
+  |
+  v
+Public subnet
+  |
+  +-- Bastion EC2 instance
+        |
+        v
+Private subnet
+  |
+  +-- Private EC2 instance running Nginx
+        |
+        v
+NAT Gateway for outbound updates
 ```
 
-## Project Highlights
+## What It Creates
 
-* Configured remote Terraform state using Amazon S3
-* Implemented state locking with DynamoDB
-* Built reusable Terraform modules
-* Created secure VPC networking
-* Deployed bastion and private application servers
-* Automated Nginx installation using user data
-* Validated infrastructure through SSH and connectivity tests
-* Performed infrastructure cleanup using Terraform destroy
+- VPC with DNS support enabled.
+- Public and private subnets across two availability zones.
+- Internet Gateway and NAT Gateway.
+- Public and private route tables.
+- Bastion security group.
+- Private application security group.
+- Bastion EC2 instance.
+- Private EC2 instance with Nginx installed through user data.
+- Outputs for the bastion public IP and private application IP.
 
-## Documentation
+## Repository Structure
 
-* Architecture → docs/project-architecture.md
-* Troubleshooting → docs/troubleshooting.md
-* Cost Control → docs/cost-control.md
+```text
+.
+|-- backend.tf
+|-- backend.hcl.example
+|-- main.tf
+|-- outputs.tf
+|-- providers.tf
+|-- terraform.tfvars.example
+|-- variables.tf
+|-- versions.tf
+|-- docs/
+|   |-- cost-control.md
+|   |-- project-architecture.md
+|   `-- troubleshooting.md
+|-- modules/
+|   |-- ec2/
+|   |-- security-group/
+|   `-- vpc/
+`-- screenshots/
+```
+
+## Requirements
+
+- Terraform 1.5 or newer.
+- AWS CLI configured locally.
+- An existing EC2 key pair in the target AWS region.
+- An Amazon Linux compatible AMI in the target AWS region.
+- An S3 bucket and DynamoDB table for Terraform remote state.
+- Your current public IP address in CIDR format, for example `203.0.113.10/32`.
+
+## Backend Setup
+
+Create a backend file from the example:
+
+```bash
+cp backend.hcl.example backend.hcl
+```
+
+Update `backend.hcl` with your S3 bucket, DynamoDB table, region, and state key.
+
+Then initialize Terraform:
+
+```bash
+terraform init -backend-config=backend.hcl
+```
+
+For CI checks or local syntax validation without the remote backend:
+
+```bash
+terraform init -backend=false
+```
+
+## Variables
+
+Create a local variables file:
+
+```bash
+cp terraform.tfvars.example terraform.tfvars
+```
+
+Update these values before running a plan:
+
+- `allowed_ssh_cidr`
+- `ami_id`
+- `key_name`
+- `aws_region`
+- subnet CIDRs and availability zones if you want a different network layout
+
+`terraform.tfvars` is ignored by Git so local values are not committed.
+
+## Usage
+
+Format and validate:
+
+```bash
+terraform fmt -recursive
+terraform validate
+```
+
+Preview changes:
+
+```bash
+terraform plan
+```
+
+Apply:
+
+```bash
+terraform apply
+```
+
+Destroy when finished:
+
+```bash
+terraform destroy
+```
+
+## Validation
+
+The `screenshots/` folder contains a record of the deployment steps, including:
+
+- S3 backend bucket.
+- DynamoDB lock table.
+- Terraform init and validate.
+- VPC, subnets, route tables, NAT Gateway, and security groups.
+- EC2 instances.
+- Terraform outputs.
+- SSH access through the bastion host.
+- Nginx response from the private instance.
+
+## Notes
+
+- The private EC2 instance does not have a public IP.
+- SSH access to the bastion is controlled by `allowed_ssh_cidr`.
+- The private instance accepts SSH and HTTP only from the bastion security group.
+- EC2 metadata options require IMDSv2.
+- NAT Gateway can create ongoing cost, so destroy the environment when testing is complete.
 
 ## Author
 
 Folakemi Oladipupo
+
+GitHub: [folakemi-dev](https://github.com/folakemi-dev)
+
+LinkedIn: [folakemioladipupo](https://www.linkedin.com/in/folakemioladipupo/)

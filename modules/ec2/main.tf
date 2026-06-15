@@ -6,9 +6,15 @@ resource "aws_instance" "bastion" {
   key_name                    = var.key_name
   associate_public_ip_address = true
 
-  tags = {
-    Name = "${var.project_name}-bastion-host"
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"
   }
+
+  tags = merge(var.tags, {
+    Name = "${var.project_name}-bastion-host"
+    Role = "bastion"
+  })
 }
 
 resource "aws_instance" "app_server" {
@@ -20,6 +26,7 @@ resource "aws_instance" "app_server" {
 
   user_data = <<-EOF
               #!/bin/bash
+              set -euxo pipefail
               dnf update -y
               dnf install -y nginx
               systemctl enable nginx
@@ -27,7 +34,15 @@ resource "aws_instance" "app_server" {
               echo "<h1>Private Application Server Deployed with Terraform</h1>" > /usr/share/nginx/html/index.html
               EOF
 
-  tags = {
-    Name = "${var.project_name}-private-app-server"
+  user_data_replace_on_change = true
+
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"
   }
+
+  tags = merge(var.tags, {
+    Name = "${var.project_name}-private-app-server"
+    Role = "application"
+  })
 }

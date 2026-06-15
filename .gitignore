@@ -1,6 +1,30 @@
+# Terraform working directories and state
 .terraform/
 *.tfstate
-*.tfstate.backup
-.terraform.lock.hcl
+*.tfstate.*
+crash.log
+crash.*.log
+
+# Local variable and backend files
+terraform.tfvars
+terraform.tfvars.json
+*.auto.tfvars
+*.auto.tfvars.json
+backend.hcl
+
+# Terraform plans
+*.tfplan
+plan.out
+
+# Private keys and local secrets
 *.pem
-terraform-provider-aws*.zip
+*.key
+*.ppk
+*.crt
+*.env
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

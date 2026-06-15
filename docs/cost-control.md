@@ -1,30 +1,32 @@
 # Cost Control
 
-## Resources Created
+This project creates AWS resources that may generate cost.
 
-* VPC
-* Subnets
-* NAT Gateway
-* Internet Gateway
-* Route Tables
-* Security Groups
-* EC2 Instances
+## Resources To Watch
 
-## Resources Retained
+- NAT Gateway.
+- Elastic IP for the NAT Gateway.
+- EC2 instances.
+- EBS volumes.
+- S3 backend bucket.
+- DynamoDB lock table.
 
-* S3 Backend Bucket
-* DynamoDB Lock Table
+The NAT Gateway is usually the main cost item in a short test environment.
 
 ## Cleanup
 
-Infrastructure resources were removed using:
+Destroy the stack after testing:
 
 ```bash
 terraform destroy
 ```
 
-AWS Console verification confirmed removal of compute and networking resources.
+After destroy, confirm these resources are gone:
 
-## Key Lesson
+- EC2 instances.
+- NAT Gateway.
+- Elastic IP.
+- Route tables created for the project.
+- Security groups created for the project.
 
-Infrastructure should always be destroyed after testing to prevent unnecessary cloud costs while preserving shared backend resources for future deployments.
+The S3 backend bucket and DynamoDB lock table may be kept if they are reused by future Terraform runs.
